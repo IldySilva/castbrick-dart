@@ -1,0 +1,6 @@
+# pub uses this instead of .gitignore when publishing
+.dart_tool/
+pubspec.lock
+# test-only mock server (not part of the package)
+tools/
+**/.DS_Store
