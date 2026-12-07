@@ -6,9 +6,26 @@ on:
       - 'v*'
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Install dependencies
+        run: dart pub get
+
+      - name: Run Tests
+        run: dart test
+
   publish:
+    needs: [test]
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       id-token: write  # Required for OIDC publishing
 
     steps:

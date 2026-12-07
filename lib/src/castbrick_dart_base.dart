@@ -6,9 +6,12 @@ import 'resources/billing.dart';
 import 'resources/segments.dart';
 import 'resources/templates.dart';
 import 'resources/webhooks.dart';
+import 'resources/partner.dart';
 import 'push/push_resource.dart';
 
 export 'models.dart';
+export 'partner_models.dart';
+export 'resources/partner.dart';
 export 'client.dart' show CastBrickApiError;
 
 /// CastBrick SDK client.
@@ -39,6 +42,10 @@ class CastBrick {
   /// Push channel operations — issue tokens, publish events, subscribe via SSE.
   late final PushResource push;
 
+  /// Partner (reseller) operations — manage end clients, limits, allocations,
+  /// client keys, senders, portal links and statements.
+  late final PartnerResource partner;
+
   CastBrick({
     required String apiKey,
     String baseUrl = 'https://api.castbrick.co/v1',
@@ -51,6 +58,7 @@ class CastBrick {
     templates = TemplatesResource(_client);
     webhooks = WebhooksResource(_client);
     push = PushResource(_client);
+    partner = PartnerResource(_client);
   }
 
   void close() => _client.close();

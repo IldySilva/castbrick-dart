@@ -76,6 +76,9 @@ class SmsMessage {
   final String? sentAt;
   final String? deliveredAt;
 
+  /// Partner accounts: the client this message belongs to, if any.
+  final String? partnerClientId;
+
   SmsMessage({
     required this.id,
     this.contactName,
@@ -90,6 +93,7 @@ class SmsMessage {
     this.scheduledAt,
     this.sentAt,
     this.deliveredAt,
+    this.partnerClientId,
   });
 
   factory SmsMessage.fromJson(Map<String, dynamic> json) => SmsMessage(
@@ -106,6 +110,7 @@ class SmsMessage {
     scheduledAt: json['scheduledAt'] as String?,
     sentAt: json['sentAt'] as String?,
     deliveredAt: json['deliveredAt'] as String?,
+    partnerClientId: json['partnerClientId'] as String?,
   );
 }
 

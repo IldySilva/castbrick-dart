@@ -36,6 +36,7 @@ class SmsResource {
     String? phone,
     DateTime? from,
     DateTime? to,
+    String? partnerClientId,
   }) async {
     final raw = await _client.get<Map<String, dynamic>>(
       '/sms',
@@ -46,6 +47,7 @@ class SmsResource {
         if (phone != null) 'phone': phone,
         if (from != null) 'from': from.toUtc().toIso8601String(),
         if (to != null) 'to': to.toUtc().toIso8601String(),
+        if (partnerClientId != null) 'partnerClientId': partnerClientId,
       },
     );
     return PagedResult.fromJson(raw, SmsMessage.fromJson);

@@ -1,3 +1,26 @@
+## 0.4.0
+
+### New Features
+- **`partner`** resource (`cb.partner`) for partner (reseller) accounts:
+  `listClients`, `getClient`, `createClient`, `updateClient`, `deleteClient`,
+  `suspendClient`, `resumeClient`, `allocate`, `createClientKey`,
+  `revokeClientKey`, `enablePortal`, `disablePortal`, `getStatement`,
+  `downloadStatement` (xlsx/html), `exportClients` (xlsx),
+  `importClients` (CSV, multipart), `assignKey`, `assignSender`.
+- New models: `PartnerClient`, `PartnerClientsReport`, `PartnerClientsTotals`,
+  `PartnerClientDetail`, `PartnerClientKey`, `PartnerClientSender`,
+  `PartnerClientMonth`, `PartnerClientAllocation`, `PartnerClientKeyCreated`,
+  `PartnerClientImportResult`, `PartnerClientImportError`,
+  `PartnerClientStatement`, `PartnerStatementDay`, `PartnerStatementSender`.
+- Webhooks: new event `PartnerClientLimitReached` — constant
+  `PartnerWebhookEvents.partnerClientLimitReached` and payload model
+  `PartnerClientLimitReachedEvent`. (`Webhook.eventType` remains a `String`;
+  no enum was changed.)
+- **`SmsMessage.partnerClientId`** — new nullable field.
+- **`sms.list()`** — new optional `partnerClientId` filter.
+
+No breaking changes.
+
 ## 0.3.0
 
 ### New Features

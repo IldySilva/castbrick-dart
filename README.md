@@ -1,6 +1,6 @@
 # castbrick
 
-Official Dart SDK for the [CastBrick](https://castbrick.com) API — send SMS, manage contacts and run broadcasts from any Dart or Flutter app.
+Official Dart SDK for the [CastBrick](https://castbrick.co) API — send SMS, manage contacts and run broadcasts from any Dart or Flutter app.
 
 ## Installation
 
@@ -54,8 +54,10 @@ final page = await cb.sms.list(
   phone: '+244923000000',
   from: DateTime(2026, 1, 1),
   to: DateTime(2026, 6, 1),
+  partnerClientId: 'client-id', // partner accounts: only this client's messages
 );
 print('${page.totalCount} messages');
+// Partner accounts: each SmsMessage has a nullable `partnerClientId`.
 
 // Cancel a scheduled SMS
 await cb.sms.cancelScheduled('message-id');
@@ -193,6 +195,81 @@ await cb.webhooks.create(
   url: 'https://yourapp.com/webhooks/castbrick',
   events: ['sms.delivered', 'sms.failed'],
 );
+```
+
+## Partner accounts (resellers)
+
+If your account is a partner, `cb.partner` manages your end clients: monthly
+limits, allocated SMS, client API keys, senders, a read-only portal link and
+monthly statements. With an API key, use a **Full**, non-sandbox key that is
+**not** linked to a client (otherwise `403 Partner.ApiKeyNotAllowed`).
+
+```dart
+// Report for the period (default: current month)
+final report = await cb.partner.listClients(search: 'Loja');
+for (final c in report.items) {
+  print('${c.name}: ${c.usedThisMonth}/${c.monthlySmsLimit ?? '∞'}');
+}
+
+// Create / read / update / delete
+final id = await cb.partner.createClient(
+  name: 'Loja Kilamba',
+  contactEmail: 'ana@loja.ao',
+  monthlySmsLimit: 1000,      // null = no limit
+  resalePricePerSms: 12.5,    // optional
+  usesAllocation: true,       // optional: prepaid SMS balance per client
+);
+final detail = await cb.partner.getClient(id, months: 6);
+// updateClient replaces name/contacts/notes/limit; price/flags keep when null
+await cb.partner.updateClient(id, name: 'Loja Kilamba', monthlySmsLimit: 2000);
+await cb.partner.deleteClient(id);
+
+// Pause / resume all sends
+await cb.partner.suspendClient(id, reason: 'Pagamento em atraso');
+await cb.partner.resumeClient(id);
+
+// Allocated SMS: positive gives, negative removes → returns the new balance
+final balance = await cb.partner.allocate(id, amount: 500, note: 'Pack Dez');
+
+// SMS-only key for the client (the full key is only shown once)
+final key = await cb.partner.createClientKey(id, name: 'POS');
+await cb.partner.revokeClientKey(id, key.id);
+
+// Link existing keys / senders to a client (null unlinks)
+await cb.partner.assignKey('key-id', id);
+await cb.partner.assignSender('sender-id', null);
+
+// Read-only portal for the end client
+final token = await cb.partner.enablePortal(id); // /public/partner-portal/{token}
+await cb.partner.disablePortal(id);
+
+// Monthly statement
+final st = await cb.partner.getStatement(id, period: '2026-11');
+print('${st.billable} SMS · ${st.resaleAmountKz ?? '-'} Kz');
+final xlsx = await cb.partner.downloadStatement(id, period: '2026-11');
+final html = await cb.partner.downloadStatement(id, format: 'html');
+
+// Excel export of the clients report
+final file = await cb.partner.exportClients();
+
+// Bulk import from CSV (header: name;email;phone;limit;notes — , or ;)
+final res = await cb.partner.importClients(utf8.encode(csvString));
+print('${res.created} created, ${res.skipped} skipped, ${res.errors.length} errors');
+```
+
+Sends and verification codes from a client's key count toward its limit and
+may fail with `PartnerClient.Suspended`, `PartnerClient.MonthlyLimitReached`
+or `PartnerClient.InsufficientBalance`.
+
+### Partner webhooks
+
+SMS webhook payloads include `partnerClientId` only when the message belongs to
+a partner client. The `PartnerClientLimitReached` event
+(`PartnerWebhookEvents.partnerClientLimitReached`) can be parsed with:
+
+```dart
+final event = PartnerClientLimitReachedEvent.fromJson(payload);
+if (event.isAllocationExhausted) { /* top up */ }
 ```
 
 ---
