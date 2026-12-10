@@ -55,6 +55,7 @@ void main() {
       expect(cb.billing, isNotNull);
       expect(cb.push, isNotNull);
       expect(cb.partner, isNotNull);
+      expect(cb.live, isNotNull);
     });
 
     test('sms.send sends SMS and returns queued status', () async {
@@ -257,6 +258,180 @@ void main() {
         PartnerWebhookEvents.partnerClientLimitReached,
         equals('PartnerClientLimitReached'),
       );
+    });
+  });
+
+  group('Live resource', () {
+    late CastBrick cb;
+    const sessionId = 'a1000000-0000-0000-0000-000000000001';
+    const activityId = 'a2000000-0000-0000-0000-000000000001';
+
+    setUp(() {
+      cb = CastBrick(apiKey: apiKey, baseUrl: baseUrl);
+    });
+
+    tearDown(() {
+      cb.close();
+    });
+
+    test('live.listSessions returns a paged result', () async {
+      final page = await cb.live.listSessions(
+        page: 1,
+        pageSize: 10,
+        search: 'town',
+      );
+      expect(page.totalCount, equals(1));
+      expect(page.items.first.code, equals('K7M2QX'));
+      expect(page.items.first.channels, equals(['Web']));
+    });
+
+    test('live session create/get/update/start/end/delete', () async {
+      final id = await cb.live.createSession(
+        title: 'Town hall',
+        showResultsToAudience: true,
+      );
+      expect(id, equals(sessionId));
+
+      final s = await cb.live.getSession(id);
+      expect(s.presenterToken, equals('presenter_mock_token'));
+      expect(s.activities.single.options.length, equals(2));
+
+      await cb.live.updateSession(id, title: 'Town hall 2');
+      await cb.live.startSession(id);
+      await cb.live.endSession(id);
+      await cb.live.deleteSession(id);
+    });
+
+    test('live activities create/update/open/close/delete', () async {
+      final id = await cb.live.createActivity(
+        sessionId,
+        type: LiveActivityTypes.quiz,
+        title: 'Capital of Angola?',
+        options: const [
+          LiveOptionInput('Luanda', isCorrect: true),
+          LiveOptionInput('Benguela'),
+        ],
+      );
+      expect(id, equals(activityId));
+      final updated = await cb.live.updateActivity(
+        sessionId,
+        id,
+        type: LiveActivityTypes.wordCloud,
+        title: 'One word',
+      );
+      expect(updated, equals(id));
+      await cb.live.openActivity(id);
+      await cb.live.closeActivity(id);
+      await cb.live.deleteActivity(id);
+    });
+
+    test('live.getResults returns options and leaderboard', () async {
+      final r = await cb.live.getResults(sessionId);
+      expect(r.activities.first.options.first.percent, equals(66.7));
+      expect(r.leaderboard!.first.name, equals('Ana'));
+    });
+
+    test('live moderation', () async {
+      await cb.live.approveResponse('r1');
+      await cb.live.rejectResponse('r1');
+      expect(await cb.live.setWordHidden(activityId, 'spam'), equals(2));
+      expect(
+        await cb.live.setWordHidden(activityId, 'spam', hide: false),
+        equals(1),
+      );
+    });
+
+    test('live errors surface as CastBrickApiError', () async {
+      final badClient = CastBrick(apiKey: 'invalid_key', baseUrl: baseUrl);
+      await expectLater(
+        badClient.live.listSessions(),
+        throwsA(
+          isA<CastBrickApiError>().having((e) => e.status, 'status', 401),
+        ),
+      );
+      badClient.close();
+    });
+  });
+
+  group('Live models (offline)', () {
+    test('LiveOptionInput serializes isCorrect', () {
+      expect(
+        const LiveOptionInput('Luanda', isCorrect: true).toJson(),
+        equals({'label': 'Luanda', 'isCorrect': true}),
+      );
+    });
+
+    test('LiveSessionResults leaderboard is null without quizzes', () {
+      final r = LiveSessionResults.fromJson({
+        'sessionId': 's',
+        'status': 'Draft',
+        'participants': 0,
+        'activities': [],
+        'leaderboard': null,
+      });
+      expect(r.leaderboard, isNull);
+    });
+
+    test('live webhook payloads parse', () {
+      expect(
+        LiveWebhookEvents.liveSessionStarted,
+        equals('LiveSessionStarted'),
+      );
+      expect(LiveWebhookEvents.liveSessionEnded, equals('LiveSessionEnded'));
+      expect(
+        LiveWebhookEvents.liveActivityClosed,
+        equals('LiveActivityClosed'),
+      );
+
+      final started = LiveSessionStartedEvent.fromJson({
+        'sessionId': 's',
+        'title': 'Town hall',
+        'code': 'K7M2QX',
+        'startedAt': '2026-12-10T10:00:00Z',
+      });
+      expect(started.code, equals('K7M2QX'));
+
+      final closed = LiveActivityClosedEvent.fromJson({
+        'sessionId': 's',
+        'title': 'Town hall',
+        'code': 'K7M2QX',
+        'activity': {
+          'id': 'a',
+          'type': 'Poll',
+          'title': 'Q',
+          'status': 'Closed',
+          'participants': 2,
+          'responses': 2,
+          'options': [
+            {
+              'id': 'o1',
+              'key': 'A',
+              'label': 'Sim',
+              'count': 2,
+              'percent': 100,
+              'isCorrect': false,
+            },
+          ],
+          'words': [],
+          'texts': [],
+        },
+      });
+      expect(closed.activity!.options.single.percent, equals(100));
+
+      final ended = LiveSessionEndedEvent.fromJson({
+        'sessionId': 's',
+        'title': 'Town hall',
+        'code': 'K7M2QX',
+        'startedAt': null,
+        'endedAt': '2026-12-10T11:00:00Z',
+        'results': {
+          'sessionId': 's',
+          'status': 'Ended',
+          'participants': 2,
+          'activities': [],
+        },
+      });
+      expect(ended.results!.status, equals('Ended'));
     });
   });
 }

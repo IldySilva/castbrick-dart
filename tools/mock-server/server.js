@@ -549,6 +549,94 @@ const server = http.createServer(async (req, res) => {
   }
 
   // -------------------------------------------------------------
+  // Live interactions Endpoints
+  // -------------------------------------------------------------
+  const LIVE_SESSION_ID = 'a1000000-0000-0000-0000-000000000001';
+  const LIVE_ACTIVITY_ID = 'a2000000-0000-0000-0000-000000000001';
+  let lm;
+
+  if (pathname === '/live/sessions' && req.method === 'GET') {
+    return sendJson(res, 200, {
+      items: [{
+        id: LIVE_SESSION_ID, title: 'Town hall', keyword: null, code: 'K7M2QX', status: 'Draft', channels: ['Web'],
+        activities: 1, participants: 0, createdAt: new Date().toISOString(), startedAt: null, endedAt: null,
+      }],
+      totalCount: 1, pageNumber: Number(parsedUrl.searchParams.get('page') || 1), totalPages: 1,
+      hasNextPage: false, hasPreviousPage: false,
+    });
+  }
+
+  if (pathname === '/live/sessions' && req.method === 'POST') {
+    if (!body.title) return sendJson(res, 400, { title: 'Live.InvalidTitle', status: 400 });
+    return sendJson(res, 200, { id: LIVE_SESSION_ID });
+  }
+
+  if ((lm = pathname.match(/^\/live\/sessions\/([^/]+)$/))) {
+    if (req.method === 'GET') {
+      return sendJson(res, 200, {
+        id: lm[1], title: 'Town hall', keyword: null, shortCode: '484', code: 'K7M2QX',
+        presenterToken: 'presenter_mock_token', status: 'Draft', channels: ['Web'], currentActivityId: null,
+        showResultsToAudience: true, createdAt: new Date().toISOString(), startedAt: null, endedAt: null,
+        participants: 0, responses: 0,
+        activities: [{
+          id: LIVE_ACTIVITY_ID, type: 'Poll', title: 'Favourite day?', order: 0, status: 'Pending',
+          allowMultiple: false, maxChoices: 1, allowChange: true, channels: [], openedAt: null, closedAt: null,
+          options: [
+            { id: 'o1', key: 'A', label: 'Friday', order: 0, isCorrect: false },
+            { id: 'o2', key: 'B', label: 'Saturday', order: 1, isCorrect: false },
+          ],
+        }],
+      });
+    }
+    if (req.method === 'PUT' || req.method === 'DELETE') return sendNoContent(res);
+  }
+
+  if (pathname.match(/^\/live\/sessions\/([^/]+)\/(start|end)$/) && req.method === 'POST') {
+    return sendNoContent(res);
+  }
+
+  if (pathname.match(/^\/live\/sessions\/([^/]+)\/activities$/) && req.method === 'POST') {
+    if (!body.type || !body.title) return sendJson(res, 400, { title: 'Live.InvalidType', status: 400 });
+    return sendJson(res, 200, { id: LIVE_ACTIVITY_ID });
+  }
+
+  if ((lm = pathname.match(/^\/live\/sessions\/([^/]+)\/activities\/([^/]+)$/)) && req.method === 'PUT') {
+    return sendJson(res, 200, { id: lm[2] });
+  }
+
+  if ((lm = pathname.match(/^\/live\/sessions\/([^/]+)\/results$/)) && req.method === 'GET') {
+    return sendJson(res, 200, {
+      sessionId: lm[1], status: 'Live', currentActivityId: LIVE_ACTIVITY_ID, participants: 3,
+      activities: [{
+        id: LIVE_ACTIVITY_ID, type: 'Quiz', title: 'Capital of Angola?', status: 'Closed', participants: 3, responses: 3,
+        options: [
+          { id: 'o1', key: 'A', label: 'Luanda', count: 2, percent: 66.7, isCorrect: true },
+          { id: 'o2', key: 'B', label: 'Benguela', count: 1, percent: 33.3, isCorrect: false },
+        ],
+        words: [], texts: [],
+      }],
+      leaderboard: [{ rank: 1, name: 'Ana', correct: 1, answered: 1 }],
+    });
+  }
+
+  if (pathname.match(/^\/live\/activities\/([^/]+)$/) && req.method === 'DELETE') {
+    return sendNoContent(res);
+  }
+
+  if (pathname.match(/^\/live\/activities\/([^/]+)\/(open|close)$/) && req.method === 'POST') {
+    return sendNoContent(res);
+  }
+
+  if (pathname.match(/^\/live\/activities\/([^/]+)\/words$/) && req.method === 'POST') {
+    if (!body.text) return sendJson(res, 400, { title: 'Live.EmptyText', status: 400 });
+    return sendJson(res, 200, { updated: body.hide === false ? 1 : 2 });
+  }
+
+  if (pathname.match(/^\/live\/responses\/([^/]+)\/(approve|reject)$/) && req.method === 'POST') {
+    return sendNoContent(res);
+  }
+
+  // -------------------------------------------------------------
   // Fallback 404
   // -------------------------------------------------------------
   return sendJson(res, 404, {

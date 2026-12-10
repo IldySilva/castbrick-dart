@@ -1,3 +1,22 @@
+## 0.5.0
+
+Additive release — no breaking changes.
+
+### New Features
+- **`live`** resource (`cb.live`) for live interactions (polls, votes, word
+  clouds, audience Q&A, quizzes): `listSessions`, `createSession`,
+  `getSession`, `updateSession`, `deleteSession`, `startSession`,
+  `endSession`, `getResults`, `createActivity`, `updateActivity`,
+  `deleteActivity`, `openActivity`, `closeActivity`, `approveResponse`,
+  `rejectResponse`, `setWordHidden`.
+- New models: `LiveSession`, `LiveSessionListItem`, `LiveActivity`,
+  `LiveOption`, `LiveOptionInput`, `LiveSessionResults`,
+  `LiveActivityResults`, `LiveOptionResult`, `LiveWordResult`,
+  `LiveTextResult`, `LiveLeaderboardEntry` and `LiveActivityTypes` constants.
+- Webhooks: new events `LiveSessionStarted`, `LiveSessionEnded` and
+  `LiveActivityClosed` — constants in `LiveWebhookEvents` and payload models
+  `LiveSessionStartedEvent`, `LiveSessionEndedEvent`, `LiveActivityClosedEvent`.
+
 ## 0.4.0
 
 ### New Features

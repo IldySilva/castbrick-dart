@@ -272,6 +272,53 @@ final event = PartnerClientLimitReachedEvent.fromJson(payload);
 if (event.isAllocationExhausted) { /* top up */ }
 ```
 
+## Live interactions
+
+`cb.live` runs live polls, votes, word clouds, audience Q&A and quizzes.
+Participants answer on the web (link or QR code) at `https://castbrick.co/e/{code}`;
+the presenter screen is `https://castbrick.co/present/{presenterToken}` — treat
+the presenter token like a secret. Requires an API key with full permission
+(SMS-only keys get `403`).
+
+```dart
+final sessionId = await cb.live.createSession(title: 'Town hall');
+final session = await cb.live.getSession(sessionId); // code, presenterToken, activities
+final page = await cb.live.listSessions(page: 1, pageSize: 20, search: 'town');
+
+final pollId = await cb.live.createActivity(
+  sessionId,
+  type: LiveActivityTypes.poll,
+  title: 'Which topic next?',
+  options: const [LiveOptionInput('Pricing'), LiveOptionInput('Roadmap'), LiveOptionInput('Hiring')],
+  allowMultiple: true,
+  maxChoices: 2,
+);
+final quizId = await cb.live.createActivity(
+  sessionId,
+  type: LiveActivityTypes.quiz,
+  title: 'Capital of Angola?',
+  options: const [LiveOptionInput('Luanda', isCorrect: true), LiveOptionInput('Benguela')],
+);
+
+await cb.live.startSession(sessionId);
+await cb.live.openActivity(pollId); // one open activity at a time
+await cb.live.closeActivity(pollId);
+
+final results = await cb.live.getResults(sessionId); // options, words, texts, leaderboard
+
+// Moderation
+await cb.live.approveResponse(responseId);          // Q&A question → shown on screen
+await cb.live.rejectResponse(responseId);
+await cb.live.setWordHidden(cloudId, 'spam');       // hide: false shows it again
+
+await cb.live.endSession(sessionId); // closes the open activity; cannot be undone
+```
+
+Webhook events `LiveWebhookEvents.liveSessionStarted`, `liveActivityClosed` and
+`liveSessionEnded` carry the session and its results (never one per vote); parse
+`data` with `LiveSessionStartedEvent`, `LiveActivityClosedEvent` and
+`LiveSessionEndedEvent`.
+
 ---
 
 ## Error handling
